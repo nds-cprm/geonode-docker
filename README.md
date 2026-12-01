@@ -25,7 +25,7 @@ The image tag is the version of the software packaged in it, read from the defau
 | `nginx` | `NGINX_VERSION` | `1.31.10` |
 | `geoserver` | `GEOSERVER_VERSION` | `2.28.6` |
 | `postgis` | `POSTGRES_VERSION`-`POSTGIS_VERSION` | `17-3.4` |
-| `letsencrypt` | `LETSENCRYPT_VERSION` (certbot), in the workflow `env` | `2.6.0` |
+| `letsencrypt` | `LETSENCRYPT_VERSION` (certbot), in the workflow `env`; the `scan` job fails if it differs from `certbot --version` in the image | `5.6.0` |
 
 - A push to `unifica-opengeosgb` publishes the images changed under `docker/<image>/` (all of them if the workflow changed). An already published version is overwritten by the same tag.
 - Pull requests only build and scan the changed images.

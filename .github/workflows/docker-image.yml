@@ -47,8 +47,9 @@ concurrency:
 env:
   REGISTRY: ghcr.io/nds-cprm
   # Versão do certbot instalado na imagem letsencrypt (o Dockerfile não a fixa, vem do apk do alpine).
-  # Confira ao atualizar a base. As demais imagens leem a versão do próprio Dockerfile.
-  LETSENCRYPT_VERSION: '2.6.0'
+  # O job "scan" confere com o "certbot --version" da imagem e falha se divergir (o que bloqueia a
+  # publicação): ao atualizar a base, ajuste aqui. As demais imagens leem a versão do próprio Dockerfile.
+  LETSENCRYPT_VERSION: '5.6.0'
   # Versão fixa do Trivy: em 19/03/2026 houve uma release maliciosa (v0.69.4) e as tags do trivy-action
   # foram sequestradas (GHSA do aquasecurity/trivy "Trivy ecosystem supply chain temporarily compromised").
   # Por isso nem a action nem o Trivy usam "latest": atualize os dois à mão, conferindo as releases.
@@ -261,6 +262,17 @@ jobs:
           tags: geonode-docker-${{ matrix.image }}:scan
           build-args: ${{ matrix.build_args }}
           cache-from: type=gha,scope=${{ matrix.image }}-amd64
+
+      # A tag do letsencrypt vem do env, e não do Dockerfile: confere com o certbot da imagem
+      - name: Conferir a versão do certbot
+        if: matrix.image == 'letsencrypt'
+        run: |
+          installed=$(docker run --rm --entrypoint certbot geonode-docker-letsencrypt:scan --version | awk '{print $2}')
+          echo "certbot na imagem: ${installed}; LETSENCRYPT_VERSION: ${LETSENCRYPT_VERSION}"
+          if [[ "$installed" != "$LETSENCRYPT_VERSION" ]]; then
+            echo "::error file=.github/workflows/docker-image.yml::LETSENCRYPT_VERSION (${LETSENCRYPT_VERSION}) diferente do certbot da imagem (${installed}): ajuste o env do workflow"
+            exit 1
+          fi
 
       # SARIF para o Code scanning: só o que tem correção, para não encher a aba com achados sem ação
       - name: Trivy (SARIF)
